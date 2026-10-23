@@ -26,9 +26,4 @@ internal data class MediaReadRequest(
      * - The actual length of returned bytes may be less depending on availability.
      * */
     val length: Long,
-) {
-    init {
-        require(start >= 0) { "Invalid start offset - must be >=0" }
-        require(length >= 0) { "Invalid length - must be >= 0" }
-    }
-}
+)

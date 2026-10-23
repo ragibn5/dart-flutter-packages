@@ -17,9 +17,17 @@ import 'package:media_provider_android/src/utils/platform_exception_mapper.dart'
 /// An implementation of [MediaProviderAndroidPlatform] that uses method channels.
 class MethodChannelMediaProviderAndroid extends MediaProviderAndroidPlatform {
   static const CHANNEL_NAME = 'media_provider_android';
+  static const READ_CHANNEL_NAME = 'media_provider_android/read';
+
+  /// Experimental: whether sessions read over [readChannel], which the
+  /// platform serves on a background task queue, instead of [methodChannel].
+  static bool useBackgroundReadChannel = true;
 
   @visibleForTesting
   final methodChannel = const MethodChannel(CHANNEL_NAME);
+
+  @visibleForTesting
+  final readChannel = const MethodChannel(READ_CHANNEL_NAME);
 
   final MediaQueryExceptionMapper _queryMediaExceptionMapper;
   final MediaReadExceptionMapper _openReadSessionExceptionMapper;
@@ -46,9 +54,10 @@ class MethodChannelMediaProviderAndroid extends MediaProviderAndroidPlatform {
   @override
   Future<List<MediaItem>> getMedia(QuerySpec query) async {
     final result = await guardPlatformCall(
-      () => methodChannel.invokeMethod<String>('queryMedia', {
-        'query': jsonEncode(query.toJson()),
-      }),
+      () => methodChannel.invokeMethod<String>(
+        'queryMedia',
+        jsonEncode(query.toJson()),
+      ),
       _queryMediaExceptionMapper.map,
     );
     final items = jsonDecode(result!) as List<dynamic>;
@@ -60,14 +69,16 @@ class MethodChannelMediaProviderAndroid extends MediaProviderAndroidPlatform {
   @override
   Future<MediaReadSession> openReadSession(OpenMediaReadRequest request) async {
     final result = await guardPlatformCall(
-      () => methodChannel.invokeMethod<String>('openMediaReadSession', {
-        'request': jsonEncode(request.toJson()),
-      }),
+      () => methodChannel.invokeMethod<String>(
+        'openMediaReadSession',
+        jsonEncode(request.toJson()),
+      ),
       _openReadSessionExceptionMapper.map,
     );
     final reply = jsonDecode(result!) as Map<String, dynamic>;
     return MethodChannelMediaReadSession(
       channel: methodChannel,
+      readChannel: useBackgroundReadChannel ? readChannel : methodChannel,
       sessionId: reply['sessionId'] as String,
       contentUri: reply['contentUri'] as String,
       sizeInBytes: reply['sizeInBytes'] as int?,

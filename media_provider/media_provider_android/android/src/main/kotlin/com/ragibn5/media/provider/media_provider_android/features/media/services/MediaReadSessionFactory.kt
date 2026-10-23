@@ -3,12 +3,14 @@ package com.ragibn5.media.provider.media_provider_android.features.media.service
 import android.content.ContentResolver
 import android.os.Build
 import androidx.core.net.toUri
+import com.ragibn5.media.provider.media_provider_android.exceptions.MediaProviderCommonExceptionCodes
 import com.ragibn5.media.provider.media_provider_android.exceptions.MediaProviderException
 import com.ragibn5.media.provider.media_provider_android.features.media.constants.OpenMediaReadExceptionCodes
 import com.ragibn5.media.provider.media_provider_android.features.media.di.MediaColumnsReaderFactory
 import com.ragibn5.media.provider.media_provider_android.features.media.models.MediaReadSession
 import com.ragibn5.media.provider.media_provider_android.features.media.models.OpenMediaReadRequest
 import com.ragibn5.media.provider.media_provider_android.features.volume.services.FileLocationResolver
+import java.io.BufferedInputStream
 import java.io.File
 import java.util.UUID
 
@@ -41,8 +43,8 @@ internal class MediaReadSessionFactory(
             val reader = mediaColumnsReaderFactory.create(it)
             return@use reader.read()
         } ?: throw MediaProviderException(
-            OpenMediaReadExceptionCodes.INVALID_STATE,
-            "The media provider is not responding"
+            MediaProviderCommonExceptionCodes.ERROR_CODE_UNEXPECTED,
+            "The media provider is not responding, we probably need a device restart"
         )
 
         val fileLocation = mediaColumn.data?.let { fileLocationResolver.resolve(it) }
@@ -52,7 +54,11 @@ internal class MediaReadSessionFactory(
             contentUri = request.contentUri,
             sizeInBytes = mediaColumn.sizeInBytes ?: backingFile?.length(),
             isSeekable = backingFile?.canRead() ?: false
-        )
+        ).apply {
+            val s = backingFile?.inputStream()!!
+            channel = s.channel
+            stream = BufferedInputStream(s)
+        }
     }
 
     private fun isPermissionAvailable(): Boolean {
