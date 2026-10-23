@@ -33,4 +33,12 @@ internal class MediaReadSession(
      * Only valid in this process, and only while the session is open.
      */
     var directPath: String? = null
+
+    /**
+     * Experimental: the number of [descriptor], for the Dart side to read with
+     * `pread` over FFI, without reopening the file.
+     *
+     * Only valid in this process, and only while the session is open.
+     */
+    var descriptorFd: Int? = null
 }

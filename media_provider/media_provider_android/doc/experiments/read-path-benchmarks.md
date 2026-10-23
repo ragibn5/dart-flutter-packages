@@ -14,7 +14,7 @@ Reading one file has three phases, and each number below says which it covers:
 | Phase | What happens | Logged as |
 |---|---|---|
 | **Open** | `openMediaReadSession`: `MediaStore` query, open the file | `[openMediaReadSession] native handle` |
-| **Read** | Channel: the `readFromSession` calls. Direct: Dart opens `/proc/self/fd/<n>` and reads | Dart `sent` → last `reply received`; `[openReadDirect] dart total` |
+| **Read** | Channel: the `readFromSession` calls. Direct: Dart opens `/proc/self/fd/<n>` and reads. FFI: Dart calls `pread64` on the descriptor | Dart `sent` → last `reply received`; `[openReadDirect] dart total`; `[openReadFfi] dart total` |
 | **Close** | `closeReadSession`: release the descriptor | `[closeReadSession] native handle` |
 
 The `MediaStore` query is part of **Open**, so no **Read** number includes it.
@@ -30,9 +30,12 @@ The `MediaStore` query is part of **Open**, so no **Read** number includes it.
 | V5 | once per session, cached `FileChannel` | positional `FileChannel.read`, on the calling thread | channel reply | background task queue channel `media_provider_android/read` |
 | D1 | once per session (twice: cached stream + descriptor), on main | Dart reopens `/proc/self/fd/<n>`, `RandomAccessFile.read` | `dart:io`, no channel | Dart IO threads |
 | D2 | once per session, one descriptor, on IO | as D1, no seek at 0, no final empty read | `dart:io`, no channel | Dart IO threads |
+| F1 | once per session, one descriptor, on IO (as D2) | `pread64` over FFI on the session's descriptor, into `malloc`'d memory viewed as a `Uint8List` (no reopen, no copy) | FFI, no channel | the listening isolate (blocking) |
 
 All of V1–V5 live in `MediaStoreService.kt` (`readFromSession` picks V4,
 `readFromSessionBlocking` runs V5). D1/D2 are `MediaReadSession.openReadDirect`.
+F1 is `MediaReadSession.openReadFfi`, with the binding in
+`lib/src/io/native_pread.dart`.
 
 ## All results
 
@@ -51,9 +54,44 @@ Same 204,488-byte file throughout. Runs that overlapped the app's own
 | V5 | 512 KB, 5 runs back to back | 2 | **8–15 ms** (15, 8, 13, 11, 12) | 19–51 ms | not handled |
 | D1 | 512 KB, 5 runs back to back | 0 | **12–19 ms** (29, 12, 18, 19, 12) | 37–89 ms | 1–3 ms |
 | D2 | 512 KB, 5 runs back to back | 0 | **12–23 ms** (41, 13, 16, 23, 12) | **21–56 ms** (56, 37, 38, 44, 21) | 1.5–2.5 ms |
+| F1 | 512 KB, 5 runs back to back | 0 | **0.65–1.1 ms** (17.4, 0.91, 0.88, 1.12, 0.65) | **11.9–14.6 ms** (42.5, 14.5, 14.6, 14.5, 11.9) | ~1 ms (handle), ~2 ms round trip |
 
 The first run of each back-to-back series is the slowest, likely first-use
 warm-up; the ranges in bold leave it out where noted in the per-run tables.
+
+## Ranking: fastest to slowest
+
+By the **read phase** for the 204,488-byte file, the only phase measured for
+every method. For back-to-back series, the median is over runs 2–5 (run 1 is
+warm-up).
+
+| Rank | Method | Chunk | Read phase (median) | Range | vs. slowest |
+|---|---|---|---|---|---|
+| 1 | **F1: FFI `pread64` on the session's descriptor** | 512 KB | **~0.9 ms** | 0.65–1.1 ms | **~670× faster** |
+| 2 | V5: cached channel, background queue | 512 KB | ~11.5 ms | 8–13 ms | ~52× |
+| 3 | D2: direct read, one descriptor, opened on IO | 512 KB | ~14.6 ms | 12–23 ms | ~41× |
+| 4 | D1: direct read, first version | 512 KB | ~15.1 ms | 12–19 ms | ~40× |
+| 5 | V4: cached channel, main channel | 512 KB | 32 ms | 1 run | ~19× |
+| 6 | V5: cached channel, background queue | 8 KB | ~80 ms (estimated for 26 calls: 73 ms for 24) | 1.1–1.6 ms per call | ~7.5× |
+| 7 | V4: cached channel, main channel | 8 KB | ~350 ms | 346–488 ms | ~1.7× |
+| 8 | V3: reopen per call, `BufferedInputStream` | 8 KB | ~579 ms | — | ~1.04× |
+| 9 | V2: reopen per call, `FileChannel` | 8 KB | ~581 ms | — | ~1.03× |
+| 10 | V1: reopen per call, `skip` + copy loop | 8 KB | ~600 ms | — | 1× |
+
+- **F1 is the fastest by an order of magnitude**: ~13× faster than V5, with
+  no reopen, no channel and no copy. Its read phase is about what a native
+  read of the file costs.
+- Among the rest, V5 at 512 KB beats D1/D2 at this size: they move the bytes
+  faster (1–3 ms) but pay Dart's reopen of `/proc/self/fd/<n>` (9.5–17 ms),
+  which V5 doesn't need.
+- D1 and D2 are level within noise: D2's improvements are in the open phase
+  (21–44 ms against 37–55 ms), which this ranking doesn't include.
+- The open phase (21–56 ms) isn't ranked: it was only measured for some
+  methods, and it is the same work whichever read path follows it.
+- Only one file size (200 KB) has been measured. On large files the
+  projected order is F1, then D2/D1 (fixed reopen, low cost per byte), then
+  V5 (a channel round trip per chunk); not yet measured. F1's reads block
+  the isolate, so large files need it on a background isolate.
 
 ### Where the time goes, per call or per file
 
@@ -101,6 +139,27 @@ number back (249 in runs 1–4, 247 in run 5).
 | 4 | 21.5 ms | 12.4 ms | 44.0 ms | 17.2 ms | 3.0 ms | 22.9 ms | 27 ms |
 | 5 | 7.5 ms | 5.6 ms | 20.5 ms | 9.9 ms | 1.3 ms | 12.2 ms | 16 ms |
 
+### Per run: F1 (FFI `pread64`)
+
+| Run | query | open descriptor | Open phase | `pread` 200 KB | final empty `pread` | Read phase |
+|---|---|---|---|---|---|---|
+| 1 | 7.6 ms | 13.6 ms | 42.5 ms | 14.8 ms | 0.13 ms | 17.4 ms |
+| 2 | 5.4 ms | 4.6 ms | 14.5 ms | 0.19 ms | 0.15 ms | 0.91 ms |
+| 3 | 5.8 ms | 4.6 ms | 14.6 ms | 0.25 ms | 0.07 ms | 0.88 ms |
+| 4 | 5.8 ms | 4.7 ms | 14.5 ms | 0.38 ms | 0.09 ms | 1.12 ms |
+| 5 | 4.3 ms | 3.3 ms | 11.9 ms | 0.29 ms | 0.06 ms | 0.65 ms |
+
+- Run 1's 14.8 ms `pread` is first-use warm-up (the same run-1 slowdown as
+  every other series); runs 2–5 read 200 KB in 0.19–0.38 ms, the same as the
+  native read loop in V5.
+- The final empty `pread` still happens (the buffer is clamped to the known
+  size, but the loop asks once more past it); without a channel it costs only
+  0.06–0.15 ms.
+- The open phase was faster in this run (11.9–14.6 ms) than in D2's
+  (21–44 ms) with the same open code: query 4.3–5.8 ms and descriptor open
+  3.3–4.7 ms against 7.5–21.5 ms and 5.6–12.9 ms. Device conditions differed
+  between the runs; the cause isn't established.
+
 ## Findings
 
 1. **Reopening the file on every call** cost ~9 ms per call (V2/V3 → V4).
@@ -128,10 +187,14 @@ number back (249 in runs 1–4, 247 in run 5).
 8. **The open phase is now the largest cost per file** (21–44 ms after warm-up):
    more than reading 200 KB on either path. One descriptor per session and
    opening on IO took it down from 37–55 ms.
-9. **EventChannel is not worth building**: events must be sent from the main
+9. **FFI `pread64` on the session's descriptor is the fastest read path**:
+   0.65–1.1 ms for 200 KB after warm-up, against 8–13 ms for V5. It skips the
+   reopen, the channel and any copy; the bytes land in native memory that
+   Dart views as a `Uint8List`, freed by a finalizer.
+10. **EventChannel is not worth building**: events must be sent from the main
    thread and land on the UI isolate, the two places the stalls come from, and
    it has no flow control.
-10. The background queue is serial but not pinned to one thread
+11. The background queue is serial but not pinned to one thread
     (`flutter-worker-0` and `-1` both seen), so the session registry is now a
     `ConcurrentHashMap`.
 
@@ -144,6 +207,8 @@ number back (249 in runs 1–4, 247 in run 5).
   `RandomAccessFile`; no seek at 0, no final empty read once `sizeInBytes` is
   reached.
 - Channel read: V5 on the background task queue channel, 512 KB chunks.
+- FFI read (F1): `openReadFfi` calls `pread64` on `descriptorFd`; the
+  session sends the descriptor number alongside `directPath`.
 
 ## Raw logs
 
@@ -163,14 +228,14 @@ captured (`adb logcat -s MPTiming flutter`, or the app's console). See
   (`CloseReadSessionRequestHandler`) releases the descriptor.
 - The intellisync app's `GetMediaItemsInSourceUseCaseImpl._benchmarkReads`
   reads the first item N times after a start delay, to avoid overlapping the
-  dashboard's own queries. Its `direct` flag picks `openReadDirect` (default)
-  or `openRead` over the channel. Its `=== Run … done` time covers the read
-  and close phases, not the open phase.
+  dashboard's own queries. Its `mode` picks `ffi` (default, `openReadFfi`),
+  `direct` (`openReadDirect`) or `channel` (`openRead`). Its `=== Run … done`
+  time covers the read and close phases, not the open phase.
 
 ## Next
 
-- FFI `pread` on the session's descriptor: removes Dart's reopen (~10 ms per
-  file).
+- Run F1's reads on a background isolate, so large reads don't block the UI
+  isolate.
 - Reuse what `queryMedia` returned instead of querying `MediaStore` again when
   opening a session (~7–21 ms).
 - Time all three phases in one number per run, for both paths.

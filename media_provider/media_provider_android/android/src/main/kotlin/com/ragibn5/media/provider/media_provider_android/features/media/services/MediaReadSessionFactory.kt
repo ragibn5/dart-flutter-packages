@@ -73,6 +73,7 @@ internal class MediaReadSessionFactory(
             channel = input.channel
             stream = BufferedInputStream(input)
             directPath = "/proc/self/fd/${pfd.fd}"
+            descriptorFd = pfd.fd
         }
     }
 

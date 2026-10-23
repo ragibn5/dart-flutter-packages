@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:media_provider_android/src/exceptions/media_read_exception.dart';
 import 'package:media_provider_android/src/io/media_read_session.dart';
+import 'package:media_provider_android/src/io/native_pread.dart';
 import 'package:media_provider_android/src/models/media_read_request.dart';
 import 'package:media_provider_android/src/utils/platform_exception_mapper.dart';
 import 'package:media_provider_android/src/utils/timing.dart';
@@ -37,6 +38,10 @@ final class MethodChannelMediaReadSession implements MediaReadSession {
   /// `null` if it didn't open one. Only valid while the session is open.
   final String? directPath;
 
+  /// Experimental: the number of the platform's open descriptor, or `null` if
+  /// it didn't open one. Only valid while the session is open.
+  final int? descriptorFd;
+
   @override
   bool get isClosed => _isClosed;
 
@@ -51,6 +56,7 @@ final class MethodChannelMediaReadSession implements MediaReadSession {
     required this.sizeInBytes,
     required this.isSeekable,
     this.directPath,
+    this.descriptorFd,
     @visibleForTesting
     MediaReadExceptionMapper errorMapper = const MediaReadExceptionMapper(),
   }) : _channel = channel,
@@ -212,6 +218,63 @@ final class MethodChannelMediaReadSession implements MediaReadSession {
       await file?.close();
       print(
         '[MPTiming] [openReadDirect] dart total: '
+        '${total.elapsedMicroseconds}us for ${position - start}B',
+      );
+      await close();
+    }
+  }
+
+  @override
+  Stream<Uint8List> openReadFfi({
+    int start = 0,
+    int? end,
+    int chunkSize = MediaReadSession.defaultChunkSize,
+  }) {
+    RangeError.checkNotNegative(start, 'start');
+    if (end != null && end < start) {
+      throw RangeError.range(end, start, null, 'end');
+    }
+    if (chunkSize <= 0) {
+      throw RangeError.range(chunkSize, 1, null, 'chunkSize');
+    }
+    final fd = descriptorFd;
+    if (fd == null) {
+      throw UnsupportedError('Session $sessionId has no descriptor number');
+    }
+
+    return _readRangeFfi(fd, start, end, chunkSize);
+  }
+
+  Stream<Uint8List> _readRangeFfi(
+    int fd,
+    int start,
+    int? end,
+    int chunkSize,
+  ) async* {
+    final total = Stopwatch()..start();
+    final laps = Laps('[openReadFfi fd=$fd] dart');
+    var position = start;
+    try {
+      while (end == null || position < end) {
+        var length = end == null ? chunkSize : min(chunkSize, end - position);
+        // Don't allocate past the known end; a read there just returns 0.
+        final size = sizeInBytes;
+        if (size != null && position < size) {
+          length = min(length, size - position);
+        }
+
+        final chunk = NativePread.read(fd, length, position);
+        laps.lap('pread ${chunk.length}B at $position');
+        if (chunk.isEmpty) {
+          break;
+        }
+        position += chunk.length;
+        yield chunk;
+        laps.lap('consumer (yield until resumed)');
+      }
+    } finally {
+      print(
+        '[MPTiming] [openReadFfi] dart total: '
         '${total.elapsedMicroseconds}us for ${position - start}B',
       );
       await close();

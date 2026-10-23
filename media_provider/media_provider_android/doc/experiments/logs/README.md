@@ -18,6 +18,7 @@ as captured. All read the same 204,488-byte JPEG, debug build, same device.
 | `10-v5-512kb-5-runs.txt` | V5 | 512 KB | 5 runs back to back: read loop 0.27–0.43 ms each |
 | `11-d1-direct-5-runs.txt` | D1 | 512 KB | First `/proc/self/fd` direct read, 5 runs, with open and close |
 | `12-d2-direct-one-descriptor-5-runs.txt` | D2 | 512 KB | One descriptor per session, opened on IO; query and open timed |
+| `13-ffi-pread-5-runs.txt` | F1 | 512 KB | FFI `pread64` on the session's descriptor, 5 runs, with open and close |
 
 Files 04 and 05 were exported from logcat; the rest were pasted into the
 working session and saved verbatim.
