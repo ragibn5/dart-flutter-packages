@@ -1,76 +1,155 @@
 # Read path benchmarks (DFP-65)
 
-Experiments on how fast `MediaReadSession.openRead()` can stream one
-`MediaStore` item to Dart. All runs read the same 204,488-byte JPEG on the
-same device, in a debug build, timed from the first request sent to the last
-reply received.
+Experiments on how fast a `MediaStore` item can be streamed to Dart through a
+`MediaReadSession`. All runs read the same 204,488-byte JPEG on the same
+device, in a debug build.
 
 Reading the whole file natively with `FileInputStream`, in one go, takes
-0–1 ms: everything above that is overhead of getting bytes to Dart.
+0–1 ms: everything above that is overhead of getting the bytes to Dart.
 
-## Variants
+## Phases
 
-All live in `MediaStoreService.kt`; `readFromSession` picks one.
+Reading one file has three phases, and each number below says which it covers:
 
-| Variant | Opens the file | Seeks with | Reads with | Thread |
-|---|---|---|---|---|
-| V1 | every call, `openInputStream` | `BufferedInputStream.skip` (return value ignored: bug) | `BufferedInputStream`, 8 KB copy buffer, `ByteArrayOutputStream` | main → IO |
-| V2 | every call, `openFileDescriptor` | `FileChannel.position` | `FileChannel.read` into the result array | main → IO |
-| V3 | every call, `openFileDescriptor` | `FileChannel.position` | `BufferedInputStream` (bypassed for large reads, so same as V2) | main → IO |
-| V4 | once, cached `FileChannel` on the session | none: positional `read(buf, pos)` | `FileChannel.read` | main → IO |
-| V5 | once, cached `FileChannel` | none: positional read | `FileChannel.read`, on the calling thread | background task queue channel `media_provider_android/read` |
-
-## Results
-
-| Setup | Chunk | Round trips | Total |
-|---|---|---|---|
-| V1 | 8 KB | 26 | ~600 ms |
-| V2 | 8 KB | 26 | ~581 ms |
-| V3 | 8 KB | 26 | ~579 ms |
-| V4 | 8 KB | 26 | ~350 ms (346 ms; another run 488 ms with one 289 ms stall) |
-| V5 | 8 KB | 26 | ~73 ms for 24 calls (2 calls overlapping `queryMedia` excluded; 349 ms with them) |
-| V4 | 512 KB | 2 | 32 ms |
-| V5 | 512 KB | 2 | 30 ms (native read 9.2 ms while `queryMedia` busy) |
-| V5 | 512 KB | 2 | 13 ms |
-| V5 | 512 KB | 2 | 26 ms (native read 10.4 ms, overlapping `queryMedia`) |
-| V5 | 512 KB, 5 runs back to back, no overlap | 2 each | 15, 8, 13, 11, 12 ms |
-
-Per call, steady state:
-
-| | V4 (main channel) | V5 (background queue) |
+| Phase | What happens | Logged as |
 |---|---|---|
-| Round trip, 8 KB | 4–6 ms | 1.1–1.6 ms |
+| **Open** | `openMediaReadSession`: `MediaStore` query, open the file | `[openMediaReadSession] native handle` |
+| **Read** | Channel: the `readFromSession` calls. Direct: Dart opens `/proc/self/fd/<n>` and reads | Dart `sent` → last `reply received`; `[openReadDirect] dart total` |
+| **Close** | `closeReadSession`: release the descriptor | `[closeReadSession] native handle` |
+
+The `MediaStore` query is part of **Open**, so no **Read** number includes it.
+
+## Methods
+
+| Method | Opens the file | Reads with | Data travels | Runs on |
+|---|---|---|---|---|
+| V1 | every call, `openInputStream` | `BufferedInputStream.skip` (return value ignored: bug) + 8 KB copy loop into `ByteArrayOutputStream` | channel reply | main → IO |
+| V2 | every call, `openFileDescriptor` | `FileChannel.position` + `FileChannel.read` into the result array | channel reply | main → IO |
+| V3 | every call, `openFileDescriptor` | `FileChannel.position` + `BufferedInputStream` (bypassed for large reads, so same as V2) | channel reply | main → IO |
+| V4 | once per session, cached `FileChannel` | positional `FileChannel.read(buf, pos)` | channel reply | main → IO |
+| V5 | once per session, cached `FileChannel` | positional `FileChannel.read`, on the calling thread | channel reply | background task queue channel `media_provider_android/read` |
+| D1 | once per session (twice: cached stream + descriptor), on main | Dart reopens `/proc/self/fd/<n>`, `RandomAccessFile.read` | `dart:io`, no channel | Dart IO threads |
+| D2 | once per session, one descriptor, on IO | as D1, no seek at 0, no final empty read | `dart:io`, no channel | Dart IO threads |
+
+All of V1–V5 live in `MediaStoreService.kt` (`readFromSession` picks V4,
+`readFromSessionBlocking` runs V5). D1/D2 are `MediaReadSession.openReadDirect`.
+
+## All results
+
+Same 204,488-byte file throughout. Runs that overlapped the app's own
+`queryMedia` are noted, as it slows reads down (see findings).
+
+| Method | Chunk | Calls per file | Read phase | Open phase | Close phase |
+|---|---|---|---|---|---|
+| V1 | 8 KB | 26 | ~600 ms | not measured | not handled |
+| V2 | 8 KB | 26 | ~581 ms | not measured | not handled |
+| V3 | 8 KB | 26 | ~579 ms | not measured | not handled |
+| V4 | 8 KB | 26 | ~350 ms (346 ms); 488 ms in a run with one 289 ms stall | not measured | not handled |
+| V5 | 8 KB | 26 | ~73 ms for 24 calls (~3 ms each, 1.1–1.6 ms steady); 349 ms with the 2 calls that overlapped `queryMedia` | not measured | not handled |
+| V4 | 512 KB | 2 | 32 ms | 35 ms (1 run) | not handled |
+| V5 | 512 KB | 2 | 30 ms (native read 9.2 ms, just after a 673 ms `queryMedia`), 13 ms (native read 0.48 ms), 26 ms (native read 10.4 ms, overlapping `queryMedia`) | 35–52 ms | not handled |
+| V5 | 512 KB, 5 runs back to back | 2 | **8–15 ms** (15, 8, 13, 11, 12) | 19–51 ms | not handled |
+| D1 | 512 KB, 5 runs back to back | 0 | **12–19 ms** (29, 12, 18, 19, 12) | 37–89 ms | 1–3 ms |
+| D2 | 512 KB, 5 runs back to back | 0 | **12–23 ms** (41, 13, 16, 23, 12) | **21–56 ms** (56, 37, 38, 44, 21) | 1.5–2.5 ms |
+
+The first run of each back-to-back series is the slowest, likely first-use
+warm-up; the ranges in bold leave it out where noted in the per-run tables.
+
+### Where the time goes, per call or per file
+
+Channel, per call (8 KB, steady state):
+
+| Step | V4 (main channel) | V5 (background queue) |
+|---|---|---|
+| Round trip | 4–6 ms | 1.1–1.6 ms |
 | Coroutine dispatch + main ↔ IO hops | ~1.5–2.5 ms | none |
 | Native read of 8 KB | 0.05–0.4 ms | 0.05–0.4 ms |
-| Native read of 200 KB in one call | ~0.3–0.5 ms (9–10 ms when `queryMedia` overlaps) | same |
 | JSON request encode + decode | ~0.2–0.5 ms | same |
+| Delivery, each way | ~1 ms | ≤1 ms |
 
-`openMediaReadSession` costs 19–51 ms per session: more than the read itself.
+Direct read D2, per file (runs 2–5):
+
+| Step | Time |
+|---|---|
+| `MediaStore` query (open phase) | 7.5–21.5 ms |
+| Native `openFileDescriptor` (open phase) | 5.6–12.9 ms |
+| Rest of the open phase: hops, `fileLocationResolver.resolve`, `File.canRead()` | ~7–10 ms |
+| Dart reopens `/proc/self/fd/<n>` | 9.5–17.2 ms |
+| Dart reads 200 KB | 1.1–3.0 ms |
+| Close | 1.5–2.5 ms |
+
+### Per run: D1 (first version)
+
+| Run | Open phase | open + seek | read 200 KB | final empty read | Read phase | Read + close (app stopwatch) |
+|---|---|---|---|---|---|---|
+| 1 | 88.8 ms | 11.1 ms | 12.1 ms | 0.6 ms | 29.4 ms | 50 ms |
+| 2 | 54.9 ms | 10.6 ms | 0.39 ms | 0.3 ms | 12.5 ms | 14 ms |
+| 3 | 49.3 ms | 12.3 ms | 2.0 ms | 1.0 ms | 17.6 ms | 23 ms |
+| 4 | 44.7 ms | 14.3 ms | 1.0 ms | 0.5 ms | 18.6 ms | 22 ms |
+| 5 | 37.1 ms | 7.0 ms | 1.9 ms | 0.6 ms | 12.1 ms | 17 ms |
+
+`closeReadSession` released the descriptor: the next session got the same fd
+number back (249 in runs 1–4, 247 in run 5).
+
+### Per run: D2 (one descriptor, opened on IO)
+
+| Run | query | open descriptor | Open phase | Dart reopen | read 200 KB | Read phase | Read + close (app stopwatch) |
+|---|---|---|---|---|---|---|---|
+| 1 | 15.6 ms | 18.1 ms | 56.2 ms | 21.0 ms | 14.1 ms | 40.6 ms | 59 ms |
+| 2 | 15.1 ms | 12.6 ms | 36.6 ms | 9.5 ms | 1.1 ms | 12.9 ms | 17 ms |
+| 3 | 15.3 ms | 12.9 ms | 37.8 ms | 12.3 ms | 1.6 ms | 16.3 ms | 22 ms |
+| 4 | 21.5 ms | 12.4 ms | 44.0 ms | 17.2 ms | 3.0 ms | 22.9 ms | 27 ms |
+| 5 | 7.5 ms | 5.6 ms | 20.5 ms | 9.9 ms | 1.3 ms | 12.2 ms | 16 ms |
 
 ## Findings
 
-1. **Reopening the file every call** cost ~9 ms per call (V2/V3 → V4).
-2. **Chunk size is the biggest lever**: the cost is per message, not per byte.
-   8 KB → 512 KB took V4 from ~350 ms to 32 ms. 256 KB–1 MB is a sensible
-   range; native should cap the length whatever Dart asks for, since V2–V5
-   allocate `request.length` up front.
-3. **The Android main thread is the variable cost.** On the main channel, each
+1. **Reopening the file on every call** cost ~9 ms per call (V2/V3 → V4).
+2. **Chunk size is the biggest lever on the channel**: the cost is per
+   message, not per byte. 8 KB → 512 KB took V4 from ~350 ms to 32 ms.
+   256 KB–1 MB is a sensible range; native should cap the length whatever Dart
+   asks for, since V2–V5 allocate `request.length` up front.
+3. **The Android main thread is the variable cost on the main channel.** Each
    read waits on main twice (dispatch and `result.success`), and stalls of
    4–257 ms there landed directly on reads. A background task queue channel
    removes those hops: 8 KB calls went from 4–6 ms to 1.1–1.6 ms.
-4. **Remaining stalls are on the Dart UI isolate**: replies waited up to
-   ~248 ms while the app handled `queryMedia`'s result. Only a background
-   isolate, or not going through the channel at all, avoids that.
-5. **Slow large native reads (9–10 ms) were not a cold cache**: five back to
-   back runs read at 0.27–0.43 ms, the first included. They lined up with
-   `queryMedia` running at the same time (cause unproven: MediaProvider/FUSE
-   contention or CPU contention).
-6. **EventChannel is not worth it**: events must be sent from the main thread
-   and land on the UI isolate, the two places the stalls come from, and it
-   has no flow control.
-7. The background queue is serial but not pinned to one thread
-   (`flutter-worker-0` and `-1` both seen): the session registry and cached
-   channel must be thread-safe before this is real code.
+4. **The Dart UI isolate is the other stall point**: channel replies waited up
+   to ~248 ms while the app decoded `queryMedia`'s result on it.
+5. **Large native reads slowed to 9–10 ms only while `queryMedia` ran.** Five
+   back-to-back runs read 200 KB in 0.27–0.43 ms, the first included, so it
+   wasn't a cold cache. Cause unproven: MediaProvider/FUSE or CPU contention.
+6. **The direct read moves the bytes ~5× faster** than the channel (1–3 ms
+   for 200 KB), but **Dart's reopen of `/proc/self/fd/<n>` costs 9.5–17 ms**,
+   so for a 200 KB file it ends up level with V5. The reopen is a fixed cost
+   per file, so the direct read should pull ahead with larger files (not yet
+   measured).
+7. **Opening a MediaStore file costs ~6–18 ms each time**, natively and from
+   Dart alike: the direct read pays it twice, once to get the descriptor and
+   once because `dart:io` can only open by path.
+8. **The open phase is now the largest cost per file** (21–44 ms after warm-up):
+   more than reading 200 KB on either path. One descriptor per session and
+   opening on IO took it down from 37–55 ms.
+9. **EventChannel is not worth building**: events must be sent from the main
+   thread and land on the UI isolate, the two places the stalls come from, and
+   it has no flow control.
+10. The background queue is serial but not pinned to one thread
+    (`flutter-worker-0` and `-1` both seen), so the session registry is now a
+    `ConcurrentHashMap`.
+
+## Current setup
+
+- One `ParcelFileDescriptor` per session, from `openFileDescriptor(uri, "r")`
+  on the IO dispatcher; it backs the channel reads (V4/V5) and
+  `/proc/self/fd/<n>`. `closeReadSession` releases it.
+- Direct read (D2): `openReadDirect` reopens `/proc/self/fd/<n>` with
+  `RandomAccessFile`; no seek at 0, no final empty read once `sizeInBytes` is
+  reached.
+- Channel read: V5 on the background task queue channel, 512 KB chunks.
+
+## Raw logs
+
+Every log behind these numbers is in [`logs/`](logs/), one file per run, as
+captured (`adb logcat -s MPTiming flutter`, or the app's console). See
+[`logs/README.md`](logs/README.md) for which file is which.
 
 ## Tooling
 
@@ -79,13 +158,22 @@ Per call, steady state:
   `adb logcat -s MPTiming flutter`.
 - `MethodChannelMediaProviderAndroid.useBackgroundReadChannel` toggles V5's
   channel vs the main one.
+- `MediaReadSession.openReadDirect` is the direct read; the session's
+  `directPath` comes from `MediaReadSessionFactory`, and `closeReadSession`
+  (`CloseReadSessionRequestHandler`) releases the descriptor.
 - The intellisync app's `GetMediaItemsInSourceUseCaseImpl._benchmarkReads`
   reads the first item N times after a start delay, to avoid overlapping the
-  dashboard's own queries.
+  dashboard's own queries. Its `direct` flag picks `openReadDirect` (default)
+  or `openRead` over the channel. Its `=== Run … done` time covers the read
+  and close phases, not the open phase.
 
 ## Next
 
-- `/proc/self/fd/<n>`: hand Dart the session's descriptor and read it with
-  `RandomAccessFile`, bypassing the channel for data entirely.
-- Fallback for non-reopenable sources: a named pipe (`Os.mkfifo`) written by
-  Kotlin, read by Dart.
+- FFI `pread` on the session's descriptor: removes Dart's reopen (~10 ms per
+  file).
+- Reuse what `queryMedia` returned instead of querying `MediaStore` again when
+  opening a session (~7–21 ms).
+- Time all three phases in one number per run, for both paths.
+- Measure a large video (50–100 MB) with both paths.
+- Fallback for sources that can't be reopened: a named pipe (`Os.mkfifo`)
+  written by Kotlin, read by Dart.

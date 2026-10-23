@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -32,6 +33,10 @@ final class MethodChannelMediaReadSession implements MediaReadSession {
   @override
   final bool isSeekable;
 
+  /// Experimental: `/proc/self/fd/<n>` of the platform's open descriptor, or
+  /// `null` if it didn't open one. Only valid while the session is open.
+  final String? directPath;
+
   @override
   bool get isClosed => _isClosed;
 
@@ -45,6 +50,7 @@ final class MethodChannelMediaReadSession implements MediaReadSession {
     required this.contentUri,
     required this.sizeInBytes,
     required this.isSeekable,
+    this.directPath,
     @visibleForTesting
     MediaReadExceptionMapper errorMapper = const MediaReadExceptionMapper(),
   }) : _channel = channel,
@@ -140,6 +146,74 @@ final class MethodChannelMediaReadSession implements MediaReadSession {
     } finally {
       final e = DateTime.now().millisecondsSinceEpoch;
       print('Taken: ${(e - s)}');
+      await close();
+    }
+  }
+
+  @override
+  Stream<Uint8List> openReadDirect({
+    int start = 0,
+    int? end,
+    int chunkSize = MediaReadSession.defaultChunkSize,
+  }) {
+    RangeError.checkNotNegative(start, 'start');
+    if (end != null && end < start) {
+      throw RangeError.range(end, start, null, 'end');
+    }
+    if (chunkSize <= 0) {
+      throw RangeError.range(chunkSize, 1, null, 'chunkSize');
+    }
+    final path = directPath;
+    if (path == null) {
+      throw UnsupportedError('Session $sessionId has no descriptor path');
+    }
+
+    return _readRangeDirect(path, start, end, chunkSize);
+  }
+
+  Stream<Uint8List> _readRangeDirect(
+    String path,
+    int start,
+    int? end,
+    int chunkSize,
+  ) async* {
+    final total = Stopwatch()..start();
+    final laps = Laps('[openReadDirect $path] dart');
+    RandomAccessFile? file;
+    var position = start;
+    try {
+      file = await File(path).open();
+      // A fresh open starts at 0, so only seek when needed.
+      if (start != 0) {
+        await file.setPosition(start);
+      }
+      laps.lap('open + seek');
+
+      while (end == null || position < end) {
+        final length = end == null ? chunkSize : min(chunkSize, end - position);
+        final chunk = await file.read(length);
+        laps.lap('read ${chunk.length}B at $position');
+        if (chunk.isEmpty) {
+          break;
+        }
+        position += chunk.length;
+        yield chunk;
+        laps.lap('consumer (yield until resumed)');
+
+        // A short read that reached the known size is the end: skip the
+        // extra read that would only confirm it.
+        final size = sizeInBytes;
+        if (chunk.length < length && size != null && position >= size) {
+          break;
+        }
+      }
+    } finally {
+      // Close ours before the platform closes the descriptor we reopened.
+      await file?.close();
+      print(
+        '[MPTiming] [openReadDirect] dart total: '
+        '${total.elapsedMicroseconds}us for ${position - start}B',
+      );
       await close();
     }
   }

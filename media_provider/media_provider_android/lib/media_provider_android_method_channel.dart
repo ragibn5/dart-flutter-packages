@@ -83,6 +83,7 @@ class MethodChannelMediaProviderAndroid extends MediaProviderAndroidPlatform {
       contentUri: reply['contentUri'] as String,
       sizeInBytes: reply['sizeInBytes'] as int?,
       isSeekable: reply['isSeekable'] as bool,
+      directPath: reply['directPath'] as String?,
     );
   }
 }

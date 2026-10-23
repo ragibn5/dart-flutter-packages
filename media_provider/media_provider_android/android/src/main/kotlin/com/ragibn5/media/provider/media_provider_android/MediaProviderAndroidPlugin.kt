@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import com.ragibn5.media.provider.media_provider_android.features.media.di.MediaStoreServiceFactory
 import com.ragibn5.media.provider.media_provider_android.features.media.handlers.BackgroundReadCallHandler
+import com.ragibn5.media.provider.media_provider_android.features.media.handlers.CloseReadSessionRequestHandler
 import com.ragibn5.media.provider.media_provider_android.features.media.handlers.OpenMediaReadRequestHandler
 import com.ragibn5.media.provider.media_provider_android.features.media.handlers.QueryMediaRequestHandler
 import com.ragibn5.media.provider.media_provider_android.features.media.handlers.ReadMediaRequestHandler
@@ -45,6 +46,7 @@ public class MediaProviderAndroidPlugin : FlutterPlugin {
                 QueryMediaRequestHandler(mediaStoreService),
                 OpenMediaReadRequestHandler(mediaStoreService),
                 ReadMediaRequestHandler(mediaStoreService),
+                CloseReadSessionRequestHandler(mediaStoreService),
                 GetVolumesHandler(VolumeProviderServiceFactory.create(appContext)),
             ),
         )

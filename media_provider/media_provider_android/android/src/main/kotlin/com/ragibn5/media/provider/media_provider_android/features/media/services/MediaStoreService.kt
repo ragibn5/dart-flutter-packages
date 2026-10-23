@@ -58,6 +58,13 @@ internal interface MediaStoreService {
      */
     fun readFromSessionBlocking(request: MediaReadRequest): ByteArray =
         throw UnsupportedOperationException("Blocking reads are not supported")
+
+    /**
+     * Closes the session [sessionId] and releases everything it holds open.
+     *
+     * Does nothing if no such session is open.
+     */
+    suspend fun closeReadSession(sessionId: String) {}
 }
 
 internal class MediaStoreServiceImpl(
@@ -113,8 +120,10 @@ internal class MediaStoreServiceImpl(
     }
 
     override suspend fun openReadSession(request: OpenMediaReadRequest): MediaReadSession {
-        return mediaReadSessionFactory.create(request).getOrThrow()
-            .also { sessionRegistry.addSession(it) }
+        // The query and the open both block, so keep them off the main thread.
+        return withContext(dispatcher) {
+            mediaReadSessionFactory.create(request).getOrThrow()
+        }.also { sessionRegistry.addSession(it) }
     }
 
     override suspend fun readFromSession(request: MediaReadRequest): ByteArray {
@@ -123,6 +132,17 @@ internal class MediaStoreServiceImpl(
 
     override fun readFromSessionBlocking(request: MediaReadRequest): ByteArray {
         return readFromSessionV5(request)
+    }
+
+    override suspend fun closeReadSession(sessionId: String) {
+        val session = sessionRegistry.removeSession(sessionId) ?: return
+        withContext(dispatcher) {
+            // Closing the stream also closes the FileInputStream and its channel.
+            runCatching { session.stream?.close() }
+                .onFailure { Log.w(TAG, "Failed to close the session stream", it) }
+            runCatching { session.descriptor?.close() }
+                .onFailure { Log.w(TAG, "Failed to close the session descriptor", it) }
+        }
     }
 
     // Opens streams each time called.

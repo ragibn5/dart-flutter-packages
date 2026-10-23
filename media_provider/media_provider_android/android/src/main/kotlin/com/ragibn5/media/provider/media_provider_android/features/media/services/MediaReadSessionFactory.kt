@@ -2,6 +2,7 @@ package com.ragibn5.media.provider.media_provider_android.features.media.service
 
 import android.content.ContentResolver
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import androidx.core.net.toUri
 import com.ragibn5.media.provider.media_provider_android.exceptions.MediaProviderCommonExceptionCodes
 import com.ragibn5.media.provider.media_provider_android.exceptions.MediaProviderException
@@ -10,6 +11,7 @@ import com.ragibn5.media.provider.media_provider_android.features.media.di.Media
 import com.ragibn5.media.provider.media_provider_android.features.media.models.MediaReadSession
 import com.ragibn5.media.provider.media_provider_android.features.media.models.OpenMediaReadRequest
 import com.ragibn5.media.provider.media_provider_android.features.volume.services.FileLocationResolver
+import com.ragibn5.media.provider.media_provider_android.utils.timed
 import java.io.BufferedInputStream
 import java.io.File
 import java.util.UUID
@@ -28,24 +30,26 @@ internal class MediaReadSessionFactory(
             )
         }
 
-        val mediaColumn = contentResolver.query(
-            request.contentUri.toUri(),
-            mediaColumnsReaderFactory.projection.toTypedArray(),
-            null, null, null
-        )?.use {
-            if (!it.moveToFirst()) {
-                throw MediaProviderException(
-                    OpenMediaReadExceptionCodes.MEDIA_NOT_FOUND,
-                    "The requested media item does not seem to exist"
-                )
-            }
+        val mediaColumn = timed("[openMediaReadSession] native query") {
+            contentResolver.query(
+                request.contentUri.toUri(),
+                mediaColumnsReaderFactory.projection.toTypedArray(),
+                null, null, null
+            )?.use {
+                if (!it.moveToFirst()) {
+                    throw MediaProviderException(
+                        OpenMediaReadExceptionCodes.MEDIA_NOT_FOUND,
+                        "The requested media item does not seem to exist"
+                    )
+                }
 
-            val reader = mediaColumnsReaderFactory.create(it)
-            return@use reader.read()
-        } ?: throw MediaProviderException(
-            MediaProviderCommonExceptionCodes.ERROR_CODE_UNEXPECTED,
-            "The media provider is not responding, we probably need a device restart"
-        )
+                val reader = mediaColumnsReaderFactory.create(it)
+                return@use reader.read()
+            } ?: throw MediaProviderException(
+                MediaProviderCommonExceptionCodes.ERROR_CODE_UNEXPECTED,
+                "The media provider is not responding, we probably need a device restart"
+            )
+        }
 
         val fileLocation = mediaColumn.data?.let { fileLocationResolver.resolve(it) }
         val backingFile = fileLocation?.absoluteFilePath?.let { File(it) }
@@ -55,9 +59,20 @@ internal class MediaReadSessionFactory(
             sizeInBytes = mediaColumn.sizeInBytes ?: backingFile?.length(),
             isSeekable = backingFile?.canRead() ?: false
         ).apply {
-            val s = backingFile?.inputStream()!!
-            channel = s.channel
-            stream = BufferedInputStream(s)
+            // One descriptor backs everything: the channel for the channel
+            // reads, and /proc/self/fd/<n> for the direct reads from Dart.
+            val pfd = timed("[openMediaReadSession] native open descriptor") {
+                contentResolver.openFileDescriptor(request.contentUri.toUri(), "r")
+            } ?: throw MediaProviderException(
+                MediaProviderCommonExceptionCodes.ERROR_CODE_UNEXPECTED,
+                "Failed to open the media item for reading"
+            )
+            // Closes pfd when closed.
+            val input = ParcelFileDescriptor.AutoCloseInputStream(pfd)
+            descriptor = pfd
+            channel = input.channel
+            stream = BufferedInputStream(input)
+            directPath = "/proc/self/fd/${pfd.fd}"
         }
     }
 
