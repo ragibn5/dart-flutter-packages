@@ -232,6 +232,36 @@ captured (`adb logcat -s MPTiming flutter`, or the app's console). See
   `direct` (`openReadDirect`) or `channel` (`openRead`). Its `=== Run … done`
   time covers the read and close phases, not the open phase.
 
+## Proposed design (discussed, not implemented)
+
+- **FFI `pread` is the main read path**, chosen per item at session open:
+
+  | Source | Detected by | Read path |
+  |---|---|---|
+  | Regular file | `openFileDescriptor` works, `Os.fstat` says regular file | FFI `pread` |
+  | Pipe or socket (streamed/cloud content) | descriptor works, `fstat` not a regular file; `pread` would fail with `ESPIPE` | FFI `read`, sequential only (no `read(position:)`) |
+  | Part of a larger file | `AssetFileDescriptor` with a start offset | FFI `pread`, offset added, bounded by the length |
+  | No descriptor | `openFileDescriptor` unsupported or fails | V5 over the background queue, from `openInputStream` |
+
+  Kotlin sends the result in the session (e.g. `readMode: pread | sequential |
+  stream`); Dart routes `openRead` to it.
+- **Dart owns the descriptor**: Kotlin hands it over with `pfd.detachFd()` and
+  keeps no session; Dart closes it with libc `close` over FFI, with a
+  `NativeFinalizer` as a safety net. This makes closing free, and rules out
+  Kotlin closing the descriptor mid-read and the number being reused by
+  another file (a silent wrong-file read). Never `close` a descriptor a
+  `ParcelFileDescriptor` still owns: fdsan aborts the app on Android 10+.
+- **Use the `@Native` binding** so `pread` writes into an ordinary Dart
+  `Uint8List` (GC-accounted, still no copy), instead of `malloc` + finalizer,
+  whose native memory the GC doesn't count.
+- **Large reads on a background isolate**: FFI reads block the calling isolate.
+- **Fix `isSeekable`**: derive it from `fstat` on the descriptor, not
+  `File(path).canRead()`.
+- **Don't trust `sizeInBytes` for pipes/streams**: read until 0 bytes.
+- An unclosed session writes nothing to storage and is cleaned up when the
+  process exits; while it lives it leaks a descriptor (limit: a few thousand
+  per process).
+
 ## Next
 
 - Run F1's reads on a background isolate, so large reads don't block the UI
