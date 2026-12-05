@@ -1,3 +1,5 @@
+import 'package:document_tree_android/src/models/content_hash_algorithm.dart';
+import 'package:document_tree_android/src/models/document_info.dart';
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:meta/meta.dart';
@@ -16,26 +18,47 @@ class CopyDocumentRequest extends Equatable {
   final String treeUri;
 
   /// Where to put the copy, relative to the tree's root, such as
-  /// `DCIM/Camera/IMG_1.jpg`. The missing folders on the way are created.
+  /// `DCIM/Camera/IMG_1.jpg`. The folder holding it must exist, and nothing
+  /// must be at it.
   final String path;
+
+  /// The URI of the folder holding [path], from an earlier
+  /// [DocumentInfo.uri]; `null` when it isn't known.
+  ///
+  /// Note:
+  /// Only a shortcut: it's used while that folder exists under the name
+  /// [path] gives it; otherwise the folder is found by [path].
+  final String? parentUri;
 
   /// The copy's MIME type, or `null` to tell it from [path]'s extension, then
   /// from the source.
   final String? mimeType;
 
-  /// Whether to replace a file already at [path]; if not, the copy fails.
-  final bool overwrite;
+  /// The algorithm to hash the copied bytes with, as they're written, or
+  /// `null` for no hash.
+  ///
+  /// Note:
+  /// The hash is of exactly what the copy holds, made with no second read.
+  final ContentHashAlgorithm? hashAlgorithm;
 
   const CopyDocumentRequest({
     required this.sourceUri,
     required this.treeUri,
     required this.path,
+    this.parentUri,
     this.mimeType,
-    this.overwrite = false,
+    this.hashAlgorithm,
   });
 
   @override
-  List<Object?> get props => [sourceUri, treeUri, path, mimeType, overwrite];
+  List<Object?> get props => [
+    sourceUri,
+    treeUri,
+    path,
+    parentUri,
+    mimeType,
+    hashAlgorithm,
+  ];
 
   Map<String, dynamic> toJson() => _$CopyDocumentRequestToJson(this);
 

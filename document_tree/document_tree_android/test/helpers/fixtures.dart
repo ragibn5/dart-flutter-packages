@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:document_tree_android/document_tree_android.dart';
 
 const treeUri =
@@ -25,10 +27,68 @@ const document = DocumentInfo(
 
 const pickRequest = PickTreeRequest(initialUri: treeUri);
 
+/// The URI of the tree's root folder, as a result gives it.
+const rootUri = '$treeUri/document/B63B-1E04%3ASync';
+
+/// The URI of the tree's `DCIM` folder, as a result gives it.
+const dcimUri = '$treeUri/document/B63B-1E04%3ASync%2FDCIM';
+
+/// The URI of the tree's `Pictures` folder, as a result gives it.
+const picturesUri = '$treeUri/document/B63B-1E04%3ASync%2FPictures';
+
 const listRequest = ListDocumentsRequest(treeUri: treeUri, path: 'DCIM');
 
 const copyRequest = CopyDocumentRequest(
   sourceUri: 'content://media/external/images/media/1',
+  treeUri: treeUri,
+  path: 'DCIM/IMG_1.jpg',
+  parentUri: dcimUri,
+  hashAlgorithm: ContentHashAlgorithm.sha256,
+);
+
+const copiedDocument = CopiedDocument(
+  document: document,
+  contentHash: ContentHash(
+    algorithm: ContentHashAlgorithm.sha256,
+    value: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  ),
+);
+
+const getRequest = GetDocumentRequest(
+  treeUri: treeUri,
+  path: 'DCIM/IMG_1.jpg',
+  parentUri: dcimUri,
+);
+
+const createDirectoryRequest = CreateDirectoryRequest(
+  treeUri: treeUri,
+  path: 'DCIM',
+  parentUri: rootUri,
+);
+
+final createDocumentRequest = CreateDocumentRequest(
+  treeUri: treeUri,
+  path: 'DCIM/notes.txt',
+  mimeType: 'text/plain',
+  bytes: Uint8List.fromList([1, 2, 3]),
+);
+
+const renameRequest = RenameDocumentRequest(
+  treeUri: treeUri,
+  path: 'DCIM/IMG_1.jpg',
+  newName: 'IMG_2.jpg',
+);
+
+const moveRequest = MoveDocumentRequest(
+  treeUri: treeUri,
+  path: 'DCIM/IMG_1.jpg',
+  newParentPath: 'Pictures',
+  parentUri: dcimUri,
+  newParentUri: picturesUri,
+  skipNameCheck: true,
+);
+
+const deleteRequest = DeleteDocumentRequest(
   treeUri: treeUri,
   path: 'DCIM/IMG_1.jpg',
 );

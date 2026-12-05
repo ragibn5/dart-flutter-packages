@@ -11,8 +11,12 @@ CopyDocumentRequest _$CopyDocumentRequestFromJson(Map<String, dynamic> json) =>
       sourceUri: json['sourceUri'] as String,
       treeUri: json['treeUri'] as String,
       path: json['path'] as String,
+      parentUri: json['parentUri'] as String?,
       mimeType: json['mimeType'] as String?,
-      overwrite: json['overwrite'] as bool? ?? false,
+      hashAlgorithm: $enumDecodeNullable(
+        _$ContentHashAlgorithmEnumMap,
+        json['hashAlgorithm'],
+      ),
     );
 
 Map<String, dynamic> _$CopyDocumentRequestToJson(
@@ -21,6 +25,9 @@ Map<String, dynamic> _$CopyDocumentRequestToJson(
   'sourceUri': instance.sourceUri,
   'treeUri': instance.treeUri,
   'path': instance.path,
+  'parentUri': instance.parentUri,
   'mimeType': instance.mimeType,
-  'overwrite': instance.overwrite,
+  'hashAlgorithm': _$ContentHashAlgorithmEnumMap[instance.hashAlgorithm],
 };
+
+const _$ContentHashAlgorithmEnumMap = {ContentHashAlgorithm.sha256: 'sha256'};

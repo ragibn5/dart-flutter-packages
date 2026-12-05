@@ -20,15 +20,21 @@ internal data class CopyDocumentRequest(
     val treeUri: String,
     /**
      * Where to put the copy, relative to the tree's root, such as `DCIM/Camera/IMG_1.jpg`.
-     * The missing folders on the way are created.
+     * The folder holding it must exist, and nothing must be at it.
      */
     val path: String,
+    /**
+     * The URI of the folder holding [path], from an earlier result; `null` when it isn't known.
+     * Only a shortcut: it's used while that folder exists under the name [path] gives it;
+     * otherwise the folder is found by [path].
+     */
+    val parentUri: String? = null,
     /**
      * The copy's MIME type, or `null` to tell it from [path]'s extension, then from the source.
      */
     val mimeType: String? = null,
     /**
-     * Whether to replace a file already at [path]; if not, the copy fails.
+     * The algorithm to hash the copied bytes with, as they're written; `null` for no hash.
      */
-    val overwrite: Boolean = false,
+    val hashAlgorithm: ContentHashAlgorithm? = null,
 )

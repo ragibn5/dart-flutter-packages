@@ -48,6 +48,7 @@ Built on top of the core layer. These packages provide higher-level tooling, UI 
 
 Flutter plugins with an Android implementation.
 
+- [`content_io_android`](content_io/content_io_android)
 - [`document_tree_android`](document_tree/document_tree_android)
 - [`media_provider_android`](media_provider/media_provider_android)
 - [`user_provider_android`](user_provider/user_provider_android)
@@ -83,13 +84,13 @@ Some packages may be available on pub.dev. Please check individual package docum
 Using HTTPS:
 
 ```bash
-git clone https://github.com/Ragibn5/dart-flutter-packages.git
+git clone https://github.com/ragibn5/dart-flutter-packages.git
 ```
 
 Or, using SSH:
 
 ```bash
-git clone git@github.com:Ragibn5/dart-flutter-packages.git
+git clone git@github.com:ragibn5/dart-flutter-packages.git
 ```
 
 #### 2. Open the repository in your IDE
