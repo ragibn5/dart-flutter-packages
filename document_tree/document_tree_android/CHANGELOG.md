@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - 2026-11-18
+## [2.0.0] - 2026-12-05
 
 ### Added
 
@@ -30,7 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   free. A move that then fails on a taken name still fails with
   `DocumentAlreadyExistsException`; a provider that replaces instead of
   failing does so, as Android's local storage doesn't.
-
 - `CopyDocumentRequest.hashAlgorithm`: hashes the copied bytes with SHA-256
   as they're written, so the hash is of exactly what the copy holds, with no
   second read.
