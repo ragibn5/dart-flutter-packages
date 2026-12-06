@@ -99,4 +99,15 @@ void main() {
 
     expect(decoded, items);
   });
+
+  test('list parser reports the failing index', () {
+    const parser = ListParser(IntParser());
+
+    expect(
+      () => parser.decode([1, 'x']),
+      throwsA(
+        isA<JsonParseException>().having((e) => e.path, 'path', [1]),
+      ),
+    );
+  });
 }

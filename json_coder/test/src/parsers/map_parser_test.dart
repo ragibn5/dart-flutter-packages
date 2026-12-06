@@ -93,4 +93,35 @@ void main() {
     expect(decoded, entries);
     expect(reEncoded, entries);
   });
+
+  test('nested parsers report the full path', () {
+    const parser = MapParser(
+      keyParser: StringParser(),
+      valueParser: ListParser(
+        MapParser(
+          keyParser: StringParser(),
+          valueParser: IntParser(),
+        ),
+      ),
+    );
+
+    final encoded = {
+      'users': [
+        {'age': 30},
+        {'age': 'x'},
+      ],
+    };
+
+    expect(
+      () => parser.decode(encoded),
+      throwsA(
+        isA<JsonParseException>()
+            .having((e) => e.path, 'path', ['users', 1, 'age']).having(
+          (e) => e.toString(),
+          'toString',
+          r"Expected number, but got String at $['users'][1]['age']",
+        ),
+      ),
+    );
+  });
 }
