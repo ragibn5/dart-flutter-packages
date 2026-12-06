@@ -1,3 +1,5 @@
+// Default values are passed on purpose, to show what each test checks.
+// Test names read best kept whole on one line.
 // ignore_for_file: avoid_redundant_argument_values, lines_longer_than_80_chars
 
 import 'package:flutter/material.dart';

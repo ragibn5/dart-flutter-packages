@@ -1,3 +1,4 @@
+// SQL is kept whole on one line, so it reads as written.
 // ignore_for_file: lines_longer_than_80_chars
 
 import 'package:sqlite_db/sqlite_db.dart';

@@ -1,3 +1,4 @@
+// The lambdas show what each callback receives.
 // ignore_for_file: unnecessary_lambdas
 
 import 'package:flutter/material.dart';

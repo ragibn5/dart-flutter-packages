@@ -1,3 +1,4 @@
+// Test names read best kept whole on one line.
 // ignore_for_file: lines_longer_than_80_chars
 
 import 'package:flutter/widgets.dart';
@@ -344,8 +345,12 @@ void main() {
   testWidgets('Changing initialSelectionIndices updates selection on rebuild',
       (tester) async {
     final models = [
+      // Not const: two const models would be one object, and the test tells
+      // them apart.
       // ignore: prefer_const_constructors
       _TestSelectionItemUiModel(shouldBeSelected: true),
+      // Not const: two const models would be one object, and the test tells
+      // them apart.
       // ignore: prefer_const_constructors
       _TestSelectionItemUiModel(shouldBeSelected: true),
     ];
@@ -378,8 +383,12 @@ void main() {
       'Changing initialSelectionIndices to invalid value keeps current selection',
       (tester) async {
     final models = [
+      // Not const: two const models would be one object, and the test tells
+      // them apart.
       // ignore: prefer_const_constructors
       _TestSelectionItemUiModel(shouldBeSelected: true),
+      // Not const: two const models would be one object, and the test tells
+      // them apart.
       // ignore: prefer_const_constructors
       _TestSelectionItemUiModel(shouldBeSelected: true),
     ];

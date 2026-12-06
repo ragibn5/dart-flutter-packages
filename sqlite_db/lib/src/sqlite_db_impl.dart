@@ -93,6 +93,7 @@ class SQLiteDbImpl implements SQLiteDb {
       return _db.query(
         tableName,
         where:
+            // SQL is kept whole on one line, so it reads as written.
             // ignore: lines_longer_than_80_chars
             '${_escape(idColumnName)} IN (${List.filled(chunk.length, '?').join(', ')})',
         whereArgs: chunk,
@@ -173,6 +174,7 @@ class SQLiteDbImpl implements SQLiteDb {
         batch.delete(
           tableName,
           where:
+              // SQL is kept whole on one line, so it reads as written.
               // ignore: lines_longer_than_80_chars
               '${_escape(idColumnName)} IN (${List.filled(chunk.length, '?').join(', ')})',
           whereArgs: chunk,
