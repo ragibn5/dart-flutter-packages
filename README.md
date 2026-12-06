@@ -34,7 +34,6 @@ Built on top of the core layer. These packages provide higher-level tooling, UI 
 - [`json_parser_generator`](json_coder/json_parser_generator)
 - [`synced_file_store`](synced_file_store)
 - [`preference_store`](preference_store)
-- [`sqlite_db`](sqlite_db)
 - [`infinity_radio_group`](infinity_radio_group)
 - [`infinity_selection_group`](infinity_selection_group)
 - [`infinity_menu`](infinity_menu)

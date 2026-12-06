@@ -32,7 +32,6 @@ workspace:
   - media_provider/media_provider_android
   - parser_core
   - preference_store
-  - sqlite_db
   - synced_file_store
   - user_provider/user_provider_android
 
