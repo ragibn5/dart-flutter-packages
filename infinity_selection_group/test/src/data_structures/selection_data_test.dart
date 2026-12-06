@@ -1,3 +1,4 @@
+// Each step is its own statement, so the sequence reads in order.
 // ignore_for_file: cascade_invocations
 // ignore_for_file: avoid_redundant_argument_values
 

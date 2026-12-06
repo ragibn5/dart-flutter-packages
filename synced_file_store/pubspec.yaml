@@ -16,6 +16,7 @@ environment:
 resolution: workspace
 
 # Regular dependencies
+# (Bundled in executable artifact)
 dependencies:
   synchronized: ^3.1.0
 
@@ -23,4 +24,4 @@ dependencies:
 # (NOT Bundled in executable artifact - For DEV use only)
 dev_dependencies:
   test: ^1.25.0
-  very_good_analysis: ^7.0.0
+  dfp_lints: ^1.0.0

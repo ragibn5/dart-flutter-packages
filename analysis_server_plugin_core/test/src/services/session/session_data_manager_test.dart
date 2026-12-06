@@ -1,6 +1,3 @@
-// ignore_for_file: lines_longer_than_80_chars
-// ignore_for_file: avoid_redundant_argument_values
-
 import 'package:analysis_server_plugin_core/src/models/session_data.dart';
 import 'package:analysis_server_plugin_core/src/services/session/session_data_factory.dart';
 import 'package:analysis_server_plugin_core/src/services/session/session_data_manager.dart';

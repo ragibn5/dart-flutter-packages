@@ -13,8 +13,8 @@ import 'package:media_provider_android/src/models/volume_info.dart';
 import 'package:media_provider_android/src/utils/json_decoder.dart';
 import 'package:media_provider_android/src/utils/platform_call_guarder.dart';
 
-// ignore: lines_longer_than_80_chars
-/// An implementation of [MediaProviderAndroidPlatform] that uses method channels.
+/// An implementation of [MediaProviderAndroidPlatform] that uses method
+/// channels.
 class MethodChannelMediaProviderAndroid extends MediaProviderAndroidPlatform {
   static const CHANNEL_NAME = 'media_provider_android';
 

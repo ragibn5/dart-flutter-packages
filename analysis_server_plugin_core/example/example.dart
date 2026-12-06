@@ -7,6 +7,8 @@
 // 3. load that config through [ContextConfigLoader].
 // 4. implement rule logic with [SessionManagedAnalysisRule].
 
+// The builder chain reads best on single lines, with each rule's
+// argument spelled out.
 // ignore_for_file: lines_longer_than_80_chars, unnecessary_lambdas
 
 import 'package:analysis_server_plugin_core/analysis_server_plugin_core.dart';

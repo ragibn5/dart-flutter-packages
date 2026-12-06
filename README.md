@@ -16,10 +16,10 @@ Foundational utilities and infrastructure packages with minimal dependencies. Th
 - [`extended_datetime`](extended_datetime)
 - [`extended_color`](extended_color)
 - [`loghub`](loghub)
-- [`net_models`](net_models)
 - [`generator_core`](generator_core)
 - [`analysis_server_plugin_core`](analysis_server_plugin_core)
 - [`analysis_plugin_test_helper`](analysis_plugin_test_helper)
+- [`dfp_lints`](dfp_lints)
 
 ---
 
@@ -34,9 +34,6 @@ Built on top of the core layer. These packages provide higher-level tooling, UI 
 - [`json_parser_generator`](json_coder/json_parser_generator)
 - [`synced_file_store`](synced_file_store)
 - [`preference_store`](preference_store)
-- [`sqlite_db`](sqlite_db)
-- [`base_auth_interceptor`](base_auth_interceptor)
-- [`feature_api_client`](feature_api_client)
 - [`infinity_radio_group`](infinity_radio_group)
 - [`infinity_selection_group`](infinity_selection_group)
 - [`infinity_menu`](infinity_menu)
@@ -52,14 +49,6 @@ Flutter plugins with an Android implementation.
 - [`document_tree_android`](document_tree/document_tree_android)
 - [`media_provider_android`](media_provider/media_provider_android)
 - [`user_provider_android`](user_provider/user_provider_android)
-
----
-
-### Tooling
-
-Command-line tools for working with projects, not published to pub.dev.
-
-- [`dev_tools`](dev_tools): creates white-label apps from a template project
 
 ---
 

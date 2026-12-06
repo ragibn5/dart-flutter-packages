@@ -1,3 +1,6 @@
+// Test names read best kept whole on one line.
+// ignore_for_file: lines_longer_than_80_chars
+
 import 'package:analysis_plugin_test_helper/analysis_plugin_test_helper.dart';
 import 'package:test/test.dart';
 

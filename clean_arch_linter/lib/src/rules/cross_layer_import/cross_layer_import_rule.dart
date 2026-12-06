@@ -12,6 +12,7 @@ class CrossLayerImportRule
     'cross_layer_import',
     'Cross-layer import in domain component: {0}',
     correctionMessage:
+        // A message, kept whole so it can be searched for.
         // ignore: lines_longer_than_80_chars
         'Domain components should only depend on components within the same domain. '
         'Allow via excluded_project_paths configuration if necessary.',

@@ -1,3 +1,4 @@
+// Test names read best kept whole on one line.
 // ignore_for_file: lines_longer_than_80_chars
 
 import 'dart:io' as dart_io;
@@ -35,7 +36,6 @@ class _TestContextConfigLoader extends ContextConfigLoader<_MockContextConfig> {
   RuleContext? context;
   PackageInfo? packageInfo;
 
-  // ignore: use_super_parameters
   _TestContextConfigLoader(ConfigSourceProvider sourceProvider)
     : super(configSourceProvider: sourceProvider);
 

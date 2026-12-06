@@ -36,7 +36,10 @@ import 'package:path/path.dart' as path;
 ///     class Foo {}
 ///   ''');
 ///
-///   final annotation = findAnnotation(result.unit, annotationName: 'MyAnnotation');
+///   final annotation = findAnnotation(
+///     result.unit,
+///     annotationName: 'MyAnnotation',
+///   );
 /// });
 /// ```
 class DartUnitResolver {
@@ -51,7 +54,7 @@ class DartUnitResolver {
 
   /// Deletes the temporary directory created in [setUp].
   ///
-  /// Must be called after all tests, typically in a [tearDownAll] block.
+  /// Must be called after all tests, typically in a `tearDownAll` block.
   Future<void> tearDown() async {
     _tempDir.deleteSync(recursive: true);
   }
@@ -71,9 +74,8 @@ class DartUnitResolver {
         includedPaths: [_tempDir.path],
       );
 
-      final file = File(path.join(_tempDir.path, 'test_input.dart'));
-
-      file.writeAsStringSync(source);
+      final file = File(path.join(_tempDir.path, 'test_input.dart'))
+        ..writeAsStringSync(source);
 
       final context = contextCollection.contextFor(file.path);
       final result = await context.currentSession.getResolvedUnit(file.path);
@@ -88,7 +90,7 @@ class DartUnitResolver {
 
       return result;
     } finally {
-      contextCollection?.dispose();
+      await contextCollection?.dispose();
     }
   }
 }

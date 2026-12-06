@@ -1,5 +1,3 @@
-// ignore_for_file: lines_longer_than_80_chars
-
 import 'package:build/build.dart';
 import 'package:generator_core/src/models/context_config.dart';
 import 'package:generator_core/src/services/config/context_config_loader.dart';

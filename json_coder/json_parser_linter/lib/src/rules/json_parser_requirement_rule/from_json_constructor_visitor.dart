@@ -1,5 +1,3 @@
-// ignore_for_file: lines_longer_than_80_chars
-
 import 'package:analysis_server_plugin_core/analysis_server_plugin_core.dart';
 import 'package:json_parser_linter/src/models/json_parser_linter_config.dart';
 import 'package:meta/meta.dart';

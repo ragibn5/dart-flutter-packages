@@ -1,3 +1,4 @@
+// Default values are passed on purpose, to show what each test checks.
 // ignore_for_file: avoid_redundant_argument_values
 
 import 'package:flutter/material.dart';

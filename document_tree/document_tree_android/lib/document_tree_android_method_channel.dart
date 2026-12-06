@@ -21,8 +21,8 @@ import 'package:document_tree_android/src/utils/platform_call_guarder.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-// ignore: lines_longer_than_80_chars
-/// An implementation of [DocumentTreeAndroidPlatform] that uses method channels.
+/// An implementation of [DocumentTreeAndroidPlatform] that uses method
+/// channels.
 class MethodChannelDocumentTreeAndroid extends DocumentTreeAndroidPlatform {
   static const CHANNEL_NAME = 'document_tree_android';
 

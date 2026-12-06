@@ -10,17 +10,15 @@ environment:
 workspace:
   - analysis_plugin_test_helper
   - analysis_server_plugin_core
-  - base_auth_interceptor
   - clean_arch_linter
   - collection_utils
   - content_io/content_io_android
   - dart_functionals
-  - dev_tools
+  - dfp_lints
   - document_tree/document_tree_android
   - extended_color
   - extended_datetime
   - extended_string
-  - feature_api_client
   - generator_core
   - infinity_menu
   - infinity_radio_group
@@ -31,10 +29,8 @@ workspace:
   - json_coder/json_parser_linter
   - loghub
   - media_provider/media_provider_android
-  - net_models
   - parser_core
   - preference_store
-  - sqlite_db
   - synced_file_store
   - user_provider/user_provider_android
 

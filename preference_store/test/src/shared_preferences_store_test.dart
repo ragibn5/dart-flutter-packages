@@ -1,4 +1,4 @@
-// ignore_for_file: lines_longer_than_80_chars
+// Default values are passed on purpose, to show what each test checks.
 // ignore_for_file: avoid_redundant_argument_values
 
 import 'package:flutter_test/flutter_test.dart';

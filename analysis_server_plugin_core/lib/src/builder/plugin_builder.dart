@@ -1,3 +1,4 @@
+// A fluent builder: each method returns this to chain calls.
 // ignore_for_file: avoid_returning_this
 
 import 'package:analysis_server_plugin/plugin.dart';

@@ -34,5 +34,5 @@ dependencies:
 dev_dependencies:
   test: ^1.25.6
   mocktail: ^1.0.4
-  very_good_analysis: ^7.0.0
+  dfp_lints: ^1.0.0
   analysis_plugin_test_helper: ^1.0.5
