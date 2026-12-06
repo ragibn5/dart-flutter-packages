@@ -9,8 +9,9 @@
 
 # Analyzers
 # Uncomment the one to use (and comment the one to disable, only one can be used)
-#include: package:flutter_lints/flutter.yaml
+#include: package:lints/recommended.yaml
 include: package:very_good_analysis/analysis_options.yaml
+
 
 analyzer:
   # Set/Modify language features
@@ -18,7 +19,6 @@ analyzer:
     strict-casts: true
     strict-raw-types: true
     strict-inference: true
-
 
   # Add all rules that you want to consider
   # as error (regardless of their default level).
@@ -30,13 +30,13 @@ analyzer:
     cancel_subscriptions: error
     provide_deprecation_message: error
     always_declare_return_types: error
+    avoid_unused_constructor_parameters: error
     lines_longer_than_80_chars: warning
-    avoid_unused_constructor_parameters: warning
 
 
 linter:
   # The lint rules applied to this project can be customized in the
-  # section below to disable rules from the included analyzer config file.
+  # section below to disable rules from the `package:flutter_lints/flutter.yaml`
   # included above or to enable additional rules. A list of all available lints
   # and their documentation is published at
   # https://dart-lang.github.io/linter/lints/index.html.

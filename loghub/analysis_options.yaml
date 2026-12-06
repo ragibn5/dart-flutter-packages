@@ -20,7 +20,6 @@ analyzer:
     strict-raw-types: true
     strict-inference: true
 
-
   # Add all rules that you want to consider
   # as error (regardless of their default level).
   errors:

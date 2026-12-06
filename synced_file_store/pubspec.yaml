@@ -16,6 +16,7 @@ environment:
 resolution: workspace
 
 # Regular dependencies
+# (Bundled in executable artifact)
 dependencies:
   synchronized: ^3.1.0
 

@@ -8,6 +8,3 @@ pubspec.lock
 
 # FVM Version Cache
 .fvm/
-
-# Coverage
-/coverage/

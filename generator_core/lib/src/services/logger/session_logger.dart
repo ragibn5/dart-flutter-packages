@@ -85,6 +85,7 @@ class SessionLoggerImpl implements SessionLogger {
   Set<SessionLogLevel> get allowedLevels => Set.unmodifiable(_allowedLevels);
 
   @visibleForTesting
+  // Itself visible for testing only, so it may use test-only members.
   // ignore: invalid_use_of_visible_for_testing_member
   Logger getLogger(String loggerId) => _compositeLogger.loggers[loggerId]!;
 

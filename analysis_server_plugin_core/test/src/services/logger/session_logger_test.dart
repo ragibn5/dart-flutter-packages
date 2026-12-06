@@ -1,5 +1,3 @@
-// ignore_for_file: lines_longer_than_80_chars
-
 import 'package:analysis_server_plugin_core/src/services/logger/session_logger.dart';
 import 'package:loghub/loghub.dart';
 import 'package:mocktail/mocktail.dart';

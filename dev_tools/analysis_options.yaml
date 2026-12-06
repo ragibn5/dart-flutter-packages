@@ -20,7 +20,6 @@ analyzer:
     strict-raw-types: true
     strict-inference: true
 
-
   # Add all rules that you want to consider
   # as error (regardless of their default level).
   errors:
@@ -44,7 +43,7 @@ linter:
   #
   # Instead of disabling a lint rule for the entire project in the
   # section below, it can also be suppressed for a single line of code
-  # or a specific Dart file by using the `// ignore: name_of_lint` and
+  # or a specific dart file by using the `// ignore: name_of_lint` and
   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
   # producing the lint.
   rules:

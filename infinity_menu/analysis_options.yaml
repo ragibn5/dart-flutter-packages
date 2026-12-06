@@ -9,7 +9,7 @@
 
 # Analyzers
 # Uncomment the one to use (and comment the one to disable, only one can be used)
-#include: package:flutter_lints/flutter.yaml
+#include: package:lints/recommended.yaml
 include: package:very_good_analysis/analysis_options.yaml
 
 
@@ -24,7 +24,6 @@ analyzer:
     strict-casts: true
     strict-raw-types: true
     strict-inference: true
-
 
   # Add all rules that you want to consider
   # as error (regardless of their default level).
@@ -54,6 +53,7 @@ linter:
   # producing the lint.
   rules:
     avoid_print: false
+    document_ignores: false
     unnecessary_breaks: false
     flutter_style_todos: false
     one_member_abstracts: false

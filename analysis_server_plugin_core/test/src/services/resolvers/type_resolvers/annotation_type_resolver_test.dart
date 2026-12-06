@@ -1,5 +1,3 @@
-// ignore_for_file: unnecessary_lambdas
-
 import 'package:analysis_plugin_test_helper/analysis_plugin_test_helper.dart';
 import 'package:analysis_server_plugin_core/src/services/resolvers/type_resolvers/annotation_type_resolver.dart';
 import 'package:test/test.dart';

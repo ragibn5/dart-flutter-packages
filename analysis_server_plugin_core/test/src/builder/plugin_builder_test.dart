@@ -1,3 +1,4 @@
+// Building and registering the plugin are kept as separate steps.
 // ignore_for_file: cascade_invocations
 
 import 'package:analysis_server_plugin_core/analysis_server_plugin_core.dart';

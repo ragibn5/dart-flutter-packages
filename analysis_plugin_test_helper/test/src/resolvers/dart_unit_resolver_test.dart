@@ -1,3 +1,6 @@
+// Test names read best kept whole on one line.
+// ignore_for_file: lines_longer_than_80_chars
+
 import 'package:analysis_plugin_test_helper/analysis_plugin_test_helper.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -17,7 +20,7 @@ void main() {
   test(
     'resolveSource returns ResolvedUnitResult for valid Dart code',
     () async {
-      final source = '''
+      const source = '''
       void main() {
         print('Hello, World!');
       }
@@ -32,7 +35,7 @@ void main() {
   );
 
   test('resolveSource handles empty source', () async {
-    final source = '';
+    const source = '';
 
     final result = await resolver.resolveSource(source);
 
@@ -41,7 +44,7 @@ void main() {
   });
 
   test('resolveSource handles invalid Dart code', () async {
-    final invalidSource = '''
+    const invalidSource = '''
     void main() {
       print('Hello, World!' // Missing closing parenthesis
     }
@@ -56,7 +59,7 @@ void main() {
   test(
     'resolveSource resolves imports, annotations, classes, constructors, methods, etc.',
     () async {
-      final source = '''
+      const source = '''
       import 'dart:core';
       
       class MyAnnotation {

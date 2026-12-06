@@ -16,6 +16,7 @@ environment:
 resolution: workspace
 
 # Regular dependencies
+# (Bundled in executable artifact)
 dependencies:
   meta: ^1.12.0
   dart_functionals: ^1.0.1

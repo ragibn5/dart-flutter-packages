@@ -20,11 +20,11 @@ ConstructorDeclaration? findConstructorDeclaration(
 ) {
   for (final declaration in unit.declarations) {
     final members = switch (declaration) {
-      ClassDeclaration d => d.members,
-      MixinDeclaration d => d.members,
-      ExtensionDeclaration d => d.members,
-      ExtensionTypeDeclaration d => d.members,
-      EnumDeclaration d => d.members,
+      final ClassDeclaration d => d.members,
+      final MixinDeclaration d => d.members,
+      final ExtensionDeclaration d => d.members,
+      final ExtensionTypeDeclaration d => d.members,
+      final EnumDeclaration d => d.members,
       _ => null,
     };
     final constructor = members
@@ -67,11 +67,11 @@ ConstructorDeclaration? findFactoryConstructorDeclaration(
 ) {
   for (final declaration in unit.declarations) {
     final members = switch (declaration) {
-      ClassDeclaration d => d.members,
-      MixinDeclaration d => d.members,
-      ExtensionDeclaration d => d.members,
-      ExtensionTypeDeclaration d => d.members,
-      EnumDeclaration d => d.members,
+      final ClassDeclaration d => d.members,
+      final MixinDeclaration d => d.members,
+      final ExtensionDeclaration d => d.members,
+      final ExtensionTypeDeclaration d => d.members,
+      final EnumDeclaration d => d.members,
       _ => null,
     };
     final constructor = members

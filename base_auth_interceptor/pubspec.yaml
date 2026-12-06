@@ -16,6 +16,7 @@ environment:
 resolution: workspace
 
 # Regular dependencies
+# (Bundled in executable artifact)
 dependencies:
   dio: ^5.8.0+1
 

@@ -21,7 +21,8 @@ resolution: workspace
 executables:
   dev_tools:
 
-# Dependencies
+# Regular dependencies
+# (Bundled in executable artifact)
 dependencies:
   meta: ^1.16.0
   args: ^2.5.0
