@@ -1,0 +1,21 @@
+name: dfp_lints
+description: The lint rules shared by the dart-flutter-packages repository - very_good_analysis, with a few changes.
+
+repository: https://github.com/ragibn5/dart-flutter-packages
+issue_tracker: https://github.com/ragibn5/dart-flutter-packages/issues
+homepage: https://github.com/ragibn5/dart-flutter-packages/tree/main/dfp_lints
+
+# Library version
+version: 1.0.0
+
+# Range of compatible SDK versions
+environment:
+  sdk: ^3.6.0
+
+# Resolved with the rest of the repository; see the root pubspec.
+resolution: workspace
+
+# Regular dependencies
+# (Bundled in executable artifact)
+dependencies:
+  very_good_analysis: ^7.0.0

@@ -24,6 +24,6 @@ dependencies:
 # (NOT Bundled in executable artifact - For DEV use only)
 dev_dependencies:
   test: ^1.25.5
-  very_good_analysis: ^7.0.0
+  dfp_lints: ^1.0.0
   dev_tools:
     path: ../dev_tools

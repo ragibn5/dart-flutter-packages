@@ -20,6 +20,7 @@ Foundational utilities and infrastructure packages with minimal dependencies. Th
 - [`generator_core`](generator_core)
 - [`analysis_server_plugin_core`](analysis_server_plugin_core)
 - [`analysis_plugin_test_helper`](analysis_plugin_test_helper)
+- [`dfp_lints`](dfp_lints)
 
 ---
 

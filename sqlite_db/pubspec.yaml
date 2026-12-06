@@ -31,4 +31,4 @@ dev_dependencies:
     sdk: flutter
   mocktail: ^1.0.5
   sqflite_common: ^2.5.8
-  very_good_analysis: ^7.0.0
+  dfp_lints: ^1.0.0
