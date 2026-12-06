@@ -52,14 +52,6 @@ Flutter plugins with an Android implementation.
 
 ---
 
-### Tooling
-
-Command-line tools for working with projects, not published to pub.dev.
-
-- [`dev_tools`](dev_tools): creates white-label apps from a template project
-
----
-
 ## Using Packages
 
 ### Internal Usage

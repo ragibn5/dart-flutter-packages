@@ -25,5 +25,3 @@ dependencies:
 dev_dependencies:
   test: ^1.25.5
   dfp_lints: ^1.0.0
-  dev_tools:
-    path: ../dev_tools

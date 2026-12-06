@@ -14,7 +14,6 @@ workspace:
   - collection_utils
   - content_io/content_io_android
   - dart_functionals
-  - dev_tools
   - dfp_lints
   - document_tree/document_tree_android
   - extended_color
